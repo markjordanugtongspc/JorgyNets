@@ -998,6 +998,11 @@ export class DrawerManager {
         dateInput.value = new Date().toISOString().slice(0, 10)
       }
 
+      const monthSelect = document.getElementById('habwa-month')
+      if (monthSelect && dateInput?.value) {
+        monthSelect.value = dateInput.value.slice(0, 7)
+      }
+
       const amtInput = document.getElementById('habwa-amount')
       if (amtInput) amtInput.value = ''
 
@@ -1014,10 +1019,12 @@ export class DrawerManager {
       const descInput = document.getElementById('habwa-desc')
       const amtInput = document.getElementById('habwa-amount')
       const dateInput = document.getElementById('habwa-date')
+      const monthSelect = document.getElementById('habwa-month')
       const notesInput = document.getElementById('habwa-notes')
 
       if (descInput) descInput.value = entry.desc
       if (dateInput) dateInput.value = entry.date
+      if (monthSelect) monthSelect.value = entry.for_month || (entry.date ? entry.date.slice(0, 7) : '')
       if (notesInput) notesInput.value = entry.coins
 
       this.selectOwner(entry.owner)
@@ -1081,6 +1088,7 @@ export class DrawerManager {
       const rawAmtStr = document.getElementById('habwa-amount')?.value.replace(/,/g, '') || '0'
       const amount = parseFloat(rawAmtStr) || 0
       const date = document.getElementById('habwa-date')?.value || new Date().toISOString().slice(0, 10)
+      const forMonth = document.getElementById('habwa-month')?.value || date.slice(0, 7)
       const coins = document.getElementById('habwa-notes')?.value.trim() || '₱1: 200 | ₱5: 400 | ₱10: 100'
 
       // Match selected owner to their Supabase user ID
@@ -1110,6 +1118,7 @@ export class DrawerManager {
           amount,
           coins_breakdown: coins,
           harvested_at: new Date(date).toISOString(),
+          for_month: forMonth,
           ...(ownerId ? { owner_id: ownerId } : {})
         })
         if (!res?.success) {
@@ -1134,7 +1143,8 @@ export class DrawerManager {
           coins_breakdown: coins,
           attendant: 'Admin Leo',
           status: 'Audited',
-          harvested_at: new Date(date).toISOString()
+          harvested_at: new Date(date).toISOString(),
+          for_month: forMonth
         })
         if (!res?.success) {
           this.parent.animations?.toast?.show(res?.error || 'Failed to log Habwa collection.', 'error')
@@ -1176,6 +1186,7 @@ export class DrawerManager {
       this.categoryObjects = []
 
       this.ownersList = []
+      this.allHabwaLogs = []
       this.ownerHabwaMap = {}
       this.ownerSearchQuery = ''
     }
@@ -1229,6 +1240,10 @@ export class DrawerManager {
       this.initCategoryDropdown()
       this.initOwnerChecklist()
       this.initDatepicker()
+
+      document.getElementById('bill-month')?.addEventListener('change', () => {
+        this.rebuildOwnerHabwaMap()
+      })
 
       // Load initial categories from Supabase database
       await this.loadCategoriesFromDb()
@@ -1545,28 +1560,42 @@ export class DrawerManager {
           this.ownersList = ownersRes.data
         }
 
-        const habwaLogs = (habwaRes.success && Array.isArray(habwaRes.data)) ? habwaRes.data : []
-        this.ownerHabwaMap = {}
-
-        // Group habwa amount and array of amounts per owner
-        habwaLogs.forEach((h) => {
-          const ownerId = h.owner_id
-          const amt = typeof h.amount === 'number' ? h.amount : (parseFloat(h.amount) || 0)
-          if (!this.ownerHabwaMap[ownerId]) {
-            this.ownerHabwaMap[ownerId] = {
-              amounts: [],
-              total: 0
-            }
-          }
-          this.ownerHabwaMap[ownerId].amounts.push(amt)
-          this.ownerHabwaMap[ownerId].total += amt
-        })
-
-        this.renderOwnerCheckboxes()
-        this.updateLiveSplitPreview()
+        this.allHabwaLogs = (habwaRes.success && Array.isArray(habwaRes.data)) ? habwaRes.data : []
+        this.rebuildOwnerHabwaMap()
       } catch {
         // Fallback gracefully
       }
+    }
+
+    rebuildOwnerHabwaMap() {
+      const billMonth = document.getElementById('bill-month')?.value
+        || document.getElementById('bill-date')?.value?.slice(0, 7)
+        || this.getTodayManilaDate().slice(0, 7)
+
+      this.ownerHabwaMap = {}
+
+      // Group habwa amount and array of amounts per owner ONLY for the selected billMonth
+      this.allHabwaLogs.forEach((h) => {
+        const logPeriod = (h.for_month && /^\d{4}-\d{2}/.test(h.for_month))
+          ? h.for_month.slice(0, 7)
+          : (h.harvested_at ? h.harvested_at.slice(0, 7) : '')
+
+        if (billMonth && logPeriod !== billMonth) return
+
+        const ownerId = h.owner_id
+        const amt = typeof h.amount === 'number' ? h.amount : (parseFloat(h.amount) || 0)
+        if (!this.ownerHabwaMap[ownerId]) {
+          this.ownerHabwaMap[ownerId] = {
+            amounts: [],
+            total: 0
+          }
+        }
+        this.ownerHabwaMap[ownerId].amounts.push(amt)
+        this.ownerHabwaMap[ownerId].total += amt
+      })
+
+      this.renderOwnerCheckboxes()
+      this.updateLiveSplitPreview()
     }
 
     // START: BillsDrawerController.initOwnerChecklist - Fetches owners and Habwa logs with live search filter
@@ -1978,6 +2007,10 @@ export class DrawerManager {
       if (dateInput) {
         dateInput.value = this.getTodayManilaDate()
       }
+      const monthSelect = document.getElementById('bill-month')
+      if (monthSelect && dateInput?.value) {
+        monthSelect.value = dateInput.value.slice(0, 7)
+      }
 
       // Re-render dynamic owners checklist
       this.loadOwnersFromDb()
@@ -2016,6 +2049,8 @@ export class DrawerManager {
         })
       }
       if (dateInput) dateInput.value = entry.date || this.getTodayManilaDate()
+      const monthSelect = document.getElementById('bill-month')
+      if (monthSelect) monthSelect.value = entry.for_month || (dateInput?.value ? dateInput.value.slice(0, 7) : '')
       if (notesInput) notesInput.value = entry.notes || entry.desc || ''
 
       // Re-render owner checkboxes to ensure latest list
@@ -2086,6 +2121,7 @@ export class DrawerManager {
       const rawAmount = (amountInput?.value || '0').replace(/,/g, '')
       const amount = parseFloat(rawAmount) || 0
       const date = dateInput?.value || this.getTodayManilaDate()
+      const forMonth = document.getElementById('bill-month')?.value || date.slice(0, 7)
       const notes = notesInput?.value.trim() || ''
 
       const ownerStats = this.getOwnerStatsFromHabwa()
@@ -2120,6 +2156,7 @@ export class DrawerManager {
           total_amount: amount,
           detailed_breakdown: enrichedBreakdown,
           bill_date: date,
+          for_month: forMonth,
           notes
         })
         this.parent.animations?.toast?.show('Bill deduction updated successfully!')
@@ -2135,6 +2172,7 @@ export class DrawerManager {
           total_amount: amount,
           detailed_breakdown: enrichedBreakdown,
           bill_date: date,
+          for_month: forMonth,
           notes,
           attendant: 'Admin Leo',
           status: 'Audited'
@@ -3250,6 +3288,20 @@ export class DrawerManager {
       if (dateTextEl && timeTextEl) {
         dateTextEl.textContent = formattedDate
         timeTextEl.textContent = `(${formattedTime})`
+      }
+
+      const viewMonthEl = document.getElementById('view-month')
+      if (viewMonthEl) {
+        const rawMonth = entry.for_month || (entry.date ? entry.date.slice(0, 7) : '')
+        if (/^\d{4}-\d{2}$/.test(rawMonth)) {
+          const [y, m] = rawMonth.split('-').map(Number)
+          viewMonthEl.textContent = new Date(y, m - 1, 1).toLocaleDateString('en-US', {
+            month: 'long',
+            year: 'numeric'
+          })
+        } else {
+          viewMonthEl.textContent = rawMonth || '--'
+        }
       } else if (dateEl) {
         dateEl.innerHTML = `<span class="font-semibold text-slate-900 dark:text-white">${formattedDate}</span><span class="text-xs text-slate-400 font-mono mt-0.5 block">(${formattedTime})</span>`
       }

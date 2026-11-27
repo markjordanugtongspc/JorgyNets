@@ -31,8 +31,9 @@ export class TableManager {
     this.searchQuery = ''
     this.selectedOwner = 'all'
     this.selectedCategory = 'all'
-    this.selectedDate = 'all' // 'all', 'today', 'week', 'month', or 'custom'
+    this.selectedDate = 'all' // 'all', 'today', 'week', 'month', 'custom', or 'for_month'
     this.selectedCustomDate = ''
+    this.selectedForMonth = ''
     this.selectedStatus = 'all' // 'all', 'pending', 'approved', 'declined', 'active', 'inactive'
     this.sortKey = this.mode === 'owners' ? 'name' : 'date'
     this.sortOrder = this.mode === 'owners' ? 'asc' : 'desc'
@@ -46,9 +47,17 @@ export class TableManager {
     this.requests = new this.RequestsController(this)
     this.owners = new this.OwnersController(this)
     this.filter = new this.FilterController(this)
+    this.dateFilter = new this.DateFilterController(this)
     this.pagination = new this.PaginationController(this)
     this.selection = new this.SelectionController(this)
     this.drawer = null
+  }
+
+  formatForMonth(forMonth = '', fallbackDate = '') {
+    const raw = (forMonth && /^\d{4}-\d{2}/.test(forMonth)) ? forMonth.slice(0, 7) : (fallbackDate ? fallbackDate.slice(0, 7) : '')
+    if (!/^\d{4}-\d{2}$/.test(raw)) return '--'
+    const [y, m] = raw.split('-').map(Number)
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
   }
 
   // Live query loader connecting directly to Supabase Backend
@@ -79,6 +88,7 @@ export class TableManager {
               : '',
             detailedBreakdown: Array.isArray(b.detailed_breakdown) ? b.detailed_breakdown : [],
             date: b.bill_date,
+            for_month: b.for_month || '',
             timestamp: b.created_at || '',
             attendant: b.attendant,
             status: b.status,
@@ -139,9 +149,31 @@ export class TableManager {
         }
       } else {
         // Habwa Mode
-        const res = this.isUserPortal && currentUid
-          ? await habwaApi.getByOwner(currentUid)
-          : await habwaApi.getAll()
+        const [res, ownersRes] = await Promise.all([
+          this.isUserPortal && currentUid ? habwaApi.getByOwner(currentUid) : habwaApi.getAll(),
+          !this.isUserPortal ? usersApi.getOwners() : Promise.resolve({ success: false, data: [] })
+        ])
+
+        if (!this.isUserPortal && ownersRes?.success && Array.isArray(ownersRes.data)) {
+          const filterList = document.getElementById('filter-owner-list')
+          if (filterList) {
+            filterList.innerHTML = [
+              `<li>
+                <button id="opt-all" type="button" data-filter-owner="all"
+                  class="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-white transition cursor-pointer font-medium">
+                  All Owners (Full Fleet)
+                </button>
+              </li>`,
+              ...ownersRes.data.map((u, idx) => `
+                <li>
+                  <button id="opt-owner-${idx + 1}" type="button" data-filter-owner="${u.full_name}"
+                    class="w-full text-left px-3 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-white transition cursor-pointer font-medium">
+                    ${u.full_name}${u.units ? ` (${u.units} Units)` : ''}
+                  </button>
+                </li>`)
+            ].join('')
+          }
+        }
 
         if (res.success && Array.isArray(res.data)) {
           this.masterHabwaRecords = res.data.map((h) => ({
@@ -154,6 +186,7 @@ export class TableManager {
             amount: Number(h.amount),
             coins: h.coins_breakdown || '',
             date: h.harvested_at ? h.harvested_at.slice(0, 10) : '',
+            for_month: h.for_month || '',
             timestamp: h.harvested_at || '',
             attendant: h.attendant,
             status: h.status
@@ -317,6 +350,9 @@ export class TableManager {
         matchesDate = item.date.startsWith(currentMonth)
       } else if (this.selectedDate === 'custom' && this.selectedCustomDate) {
         matchesDate = item.date === this.selectedCustomDate
+      } else if (this.selectedDate === 'for_month' && this.selectedForMonth) {
+        const itemPeriod = (item.for_month || (item.date ? item.date.slice(0, 7) : '')).slice(0, 7)
+        matchesDate = itemPeriod === this.selectedForMonth
       }
 
       // Status filter matching (for requests: 'all', 'pending', 'approved', 'declined')
@@ -604,6 +640,17 @@ export class TableManager {
                       </div>
                     </div>
 
+                    <!-- Row 2b: For the Month -->
+                    <div class="py-2.5 flex items-center justify-between gap-3">
+                      <span class="text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap shrink-0 text-[11px]">For the Month</span>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>${this.parent.formatForMonth(item.for_month, item.date)}</span>
+                      </span>
+                    </div>
+
                     <!-- Row 3: Date & Audit -->
                     <div class="py-2.5 flex items-center justify-between gap-3">
                       <span class="text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap shrink-0 text-[11px]">Date & Audit</span>
@@ -694,8 +741,18 @@ export class TableManager {
                 </div>
               </td>
 
-              <!-- Col 5: Date & Timestamp via Flowbite Tooltip (Stripped Soft Column) -->
-              <td class="hidden sm:table-cell px-6 py-4 bg-slate-200/50 dark:bg-slate-800/40">
+              <!-- Col 4b: For the Month (Applicable Period, Stripped Soft Column) -->
+              <td class="hidden sm:table-cell px-6 py-4 whitespace-nowrap bg-slate-200/50 dark:bg-slate-800/40">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>${this.parent.formatForMonth(item.for_month, item.date)}</span>
+                </span>
+              </td>
+
+              <!-- Col 5: Date & Timestamp via Flowbite Tooltip (Regular Column) -->
+              <td class="hidden sm:table-cell px-6 py-4">
                 <div class="relative inline-flex items-center space-x-1.5 cursor-help" data-tooltip-target="${tooltipId}">
                   <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -848,7 +905,7 @@ export class TableManager {
       if (items.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="6" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+            <td colspan="7" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
               <div class="flex flex-col items-center justify-center space-y-2">
                 <svg class="w-10 h-10 text-slate-400 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1000,6 +1057,17 @@ export class TableManager {
                       </div>
                     </div>
 
+                    <!-- Row 3b: For the Month -->
+                    <div class="py-2.5 flex items-center justify-between gap-3">
+                      <span class="text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap shrink-0 text-[11px]">For the Month</span>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>${this.parent.formatForMonth(item.for_month, item.date)}</span>
+                      </span>
+                    </div>
+
                     <!-- Row 4: Date & Audit -->
                     <div class="py-2.5 flex items-center justify-between gap-3">
                       <span class="text-slate-400 dark:text-slate-500 font-medium whitespace-nowrap shrink-0 text-[11px]">Date & Audit</span>
@@ -1098,8 +1166,18 @@ export class TableManager {
                 </div>
               </td>
 
-              <!-- Col 5: Date & Timestamp via Flowbite Tooltip (Stripped Soft Column) -->
-              <td class="hidden sm:table-cell px-6 py-4 bg-slate-200/50 dark:bg-slate-800/40">
+              <!-- Col 4b: For the Month (Applicable Period, Stripped Soft Column) -->
+              <td class="hidden sm:table-cell px-6 py-4 whitespace-nowrap bg-slate-200/50 dark:bg-slate-800/40">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>${this.parent.formatForMonth(item.for_month, item.date)}</span>
+                </span>
+              </td>
+
+              <!-- Col 5: Date & Timestamp via Flowbite Tooltip (Regular Column) -->
+              <td class="hidden sm:table-cell px-6 py-4">
                 <div class="relative inline-flex items-center space-x-1.5 cursor-help" data-tooltip-target="${tooltipId}">
                   <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1313,7 +1391,7 @@ export class TableManager {
       if (items.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="6" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+            <td colspan="7" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
               <div class="flex flex-col items-center justify-center space-y-2">
                 <svg class="w-10 h-10 text-slate-400 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -1987,60 +2065,6 @@ export class TableManager {
         }
       })
 
-      // 4. Date & Audit Filter dropdown selections (Default: All Logs)
-      const dateMenu = document.getElementById('date-filter-menu')
-      dateMenu?.addEventListener('click', (e) => {
-        const option = e.target.closest('[data-filter-date]')
-        if (option) {
-          e.preventDefault()
-          const dateFilter = option.getAttribute('data-filter-date')
-          this.parent.selectedDate = dateFilter
-          this.parent.selectedCustomDate = ''
-          this.parent.currentPage = 1
-
-          const dateLabel = document.getElementById('date-filter-label')
-          if (dateLabel) {
-            dateLabel.textContent = option.textContent.trim()
-          }
-
-          // Highlight active option
-          dateMenu.querySelectorAll('[data-filter-date]').forEach((btn) => {
-            btn.classList.remove('font-bold', 'text-blue-600', 'dark:text-blue-400')
-            btn.classList.add('font-medium')
-          })
-          option.classList.remove('font-medium')
-          option.classList.add('font-bold', 'text-blue-600', 'dark:text-blue-400')
-
-          this.parent.render()
-          dateMenu.classList.add('hidden')
-        }
-      })
-
-      // 5. Custom Specific Date Picker Input
-      const customDateInput = document.getElementById('custom-date-filter')
-      customDateInput?.addEventListener('change', (e) => {
-        const pickedDate = e.target.value
-        if (pickedDate) {
-          this.parent.selectedDate = 'custom'
-          this.parent.selectedCustomDate = pickedDate
-          this.parent.currentPage = 1
-
-          const dateLabel = document.getElementById('date-filter-label')
-          if (dateLabel) {
-            dateLabel.textContent = pickedDate
-          }
-
-          // Reset preset active highlights
-          dateMenu?.querySelectorAll('[data-filter-date]').forEach((btn) => {
-            btn.classList.remove('font-bold', 'text-blue-600', 'dark:text-blue-400')
-            btn.classList.add('font-medium')
-          })
-
-          this.parent.render()
-          dateMenu?.classList.add('hidden')
-        }
-      })
-
       // 3. Sortable table headers
       const tableHeaders = document.querySelectorAll('[data-sort]')
       tableHeaders.forEach((th) => {
@@ -2060,6 +2084,8 @@ export class TableManager {
           this.parent.render()
         })
       })
+
+      this.parent.dateFilter?.init()
     }
     // END: FilterController.init - Filter listeners ready
 
@@ -2084,6 +2110,97 @@ export class TableManager {
     // END: FilterController.updateSortIndicators - Sort icons synchronized
   }
   // END: FilterController - Subchild ready
+
+  // ==========================================
+  // SUBCHILD CLASS: DateFilterController
+  // ==========================================
+  // START: DateFilterController - Manages For the Month (Month/Year) and Date & Audit (Month/Day/Year) toolbar filtering
+  DateFilterController = class {
+    constructor(parent) {
+      this.parent = parent
+    }
+
+    // START: DateFilterController.init - Binds preset date buttons, For the Month picker, and specific Date & Audit picker
+    init() {
+      const dateMenu = document.getElementById('date-filter-menu')
+      const dateLabel = document.getElementById('date-filter-label')
+      const monthInput = document.getElementById('month-filter')
+      const customDateInput = document.getElementById('custom-date-filter')
+
+      const resetPresetHighlights = () => {
+        dateMenu?.querySelectorAll('[data-filter-date]').forEach((btn) => {
+          btn.classList.remove('font-bold', 'text-blue-600', 'dark:text-blue-400')
+          btn.classList.add('font-medium')
+        })
+      }
+
+      // Preset Date & Audit filters (All Logs, Today, This Week, This Month)
+      dateMenu?.addEventListener('click', (e) => {
+        const option = e.target.closest('[data-filter-date]')
+        if (!option) return
+
+        e.preventDefault()
+        const dateFilter = option.getAttribute('data-filter-date')
+        this.parent.selectedDate = dateFilter
+        this.parent.selectedCustomDate = ''
+        this.parent.selectedForMonth = ''
+        this.parent.currentPage = 1
+
+        if (monthInput) monthInput.value = ''
+        if (customDateInput) customDateInput.value = ''
+        if (dateLabel) dateLabel.textContent = option.textContent.trim()
+
+        resetPresetHighlights()
+        option.classList.remove('font-medium')
+        option.classList.add('font-bold', 'text-blue-600', 'dark:text-blue-400')
+
+        this.parent.render()
+        dateMenu.classList.add('hidden')
+      })
+
+      // For the Month filter (specific Month/Year, e.g. 2026-10)
+      monthInput?.addEventListener('change', (e) => {
+        const pickedMonth = e.target.value
+        if (!pickedMonth) return
+
+        this.parent.selectedDate = 'for_month'
+        this.parent.selectedForMonth = pickedMonth
+        this.parent.selectedCustomDate = ''
+        this.parent.currentPage = 1
+
+        if (customDateInput) customDateInput.value = ''
+        if (dateLabel) {
+          const [y, m] = pickedMonth.split('-').map(Number)
+          const formatted = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+          dateLabel.textContent = `For: ${formatted}`
+        }
+
+        resetPresetHighlights()
+        this.parent.render()
+        dateMenu?.classList.add('hidden')
+      })
+
+      // Specific Date & Audit picker (Month/Day/Year, e.g. 2026-11-03)
+      customDateInput?.addEventListener('change', (e) => {
+        const pickedDate = e.target.value
+        if (!pickedDate) return
+
+        this.parent.selectedDate = 'custom'
+        this.parent.selectedCustomDate = pickedDate
+        this.parent.selectedForMonth = ''
+        this.parent.currentPage = 1
+
+        if (monthInput) monthInput.value = ''
+        if (dateLabel) dateLabel.textContent = pickedDate
+
+        resetPresetHighlights()
+        this.parent.render()
+        dateMenu?.classList.add('hidden')
+      })
+    }
+    // END: DateFilterController.init
+  }
+  // END: DateFilterController - Subchild ready
 
   // ==========================================
   // SUBCHILD CLASS: PaginationController

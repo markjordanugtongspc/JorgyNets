@@ -58,7 +58,8 @@ export class HabwaApiController {
         coins_breakdown: payload.coins_breakdown || payload.coins || '',
         attendant: payload.attendant || 'Admin Leo',
         status: payload.status || 'Audited',
-        harvested_at: payload.harvested_at || payload.date || new Date().toISOString()
+        harvested_at: payload.harvested_at || payload.date || new Date().toISOString(),
+        ...(payload.for_month ? { for_month: payload.for_month } : {})
       }
 
       let refCode = payload.ref_code || await this.getNextRefCode()
@@ -73,6 +74,12 @@ export class HabwaApiController {
 
         if (!error) {
           return { success: true, data }
+        }
+
+        const isMissingCol = error.code === 'PGRST204' || error.code === '42703' || /for_month/i.test(error.message || '')
+        if (isMissingCol && 'for_month' in baseRecord) {
+          delete baseRecord.for_month
+          continue
         }
 
         const isConflict = error.code === '23505' || error.status === 409 || /duplicate|conflict|unique/i.test(error.message || '')

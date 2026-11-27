@@ -202,26 +202,44 @@ export class DashboardManager {
   // START: DashboardManager.applyDateFilter - Recomputes live KPI cards and fleet table
   applyDateFilter() {
     const revEl = document.getElementById('revenue-amount')
+    const revBadgeEl = document.getElementById('revenue-badge')
     const termEl = document.getElementById('terminals-count') || document.getElementById('terminals-amount')
     const monthlyEl = document.getElementById('monthly-amount')
     const statusMeta = document.getElementById('status-percent-meta')
     const fleetTitle = document.getElementById('fleet-title')
 
-    // Filter habwa and bills according to selected month
+    // Filter habwa and bills according to selected month (respecting for_month override if present)
     const selectedMonth = this.selectedDate.getMonth()
     const selectedYear = this.selectedDate.getFullYear()
 
-    const filteredHabwa = this.habwaRecords.filter((h) => {
-      if (!h.harvested_at) return false
-      const d = new Date(h.harvested_at)
+    const matchesPeriod = (forMonth, fallbackDateStr) => {
+      if (forMonth && /^\d{4}-\d{2}/.test(forMonth)) {
+        const [y, m] = forMonth.split('-').map(Number)
+        return (m - 1) === selectedMonth && y === selectedYear
+      }
+      if (!fallbackDateStr) return false
+      const d = new Date(fallbackDateStr)
       return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear
-    })
+    }
 
-    const filteredBills = this.billsRecords.filter((b) => {
-      if (!b.bill_date) return false
-      const d = new Date(b.bill_date)
-      return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear
-    })
+    const filteredHabwa = this.habwaRecords.filter((h) => matchesPeriod(h.for_month, h.harvested_at))
+
+    // Update revenue-badge with the latest Habwa date in the selected month (scoped to user on User Portal)
+    if (revBadgeEl) {
+      if (filteredHabwa.length > 0) {
+        const latestHabwa = [...filteredHabwa].sort((a, b) => new Date(b.harvested_at) - new Date(a.harvested_at))[0]
+        const latestDate = new Date(latestHabwa.harvested_at)
+        revBadgeEl.textContent = latestDate.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: '2-digit'
+        })
+      } else {
+        revBadgeEl.textContent = 'No Habwa Yet'
+      }
+    }
+
+    const filteredBills = this.billsRecords.filter((b) => matchesPeriod(b.for_month, b.bill_date))
 
     // Gross Revenue
     const grossRevenue = filteredHabwa.reduce((sum, h) => sum + (Number(h.amount) || 0), 0)
@@ -243,8 +261,11 @@ export class DashboardManager {
       billsTotal = filteredBills.reduce((sum, b) => sum + (Number(b.total_amount) || 0), 0)
     }
 
-    // Approved requests only
-    const approvedRequests = this.requestsRecords.filter((r) => r.status === 'Approved')
+    // Approved requests only for the selected month & year (respecting for_month if present)
+    const approvedRequests = this.requestsRecords.filter((r) => {
+      if (r.status !== 'Approved') return false
+      return matchesPeriod(r.for_month, r.request_date || r.created_at)
+    })
     const approvedReqTotal = approvedRequests.reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
 
     const totalDeductions = billsTotal + approvedReqTotal
@@ -293,9 +314,15 @@ export class DashboardManager {
     // Update #logs-card with live database numbers
     this.updateLogsCard(grossRevenue, totalDeductions, netProfit)
 
-    // Sync ApexCharts Annual Sales Trends with live Supabase habwa and bills
+    // Sync ApexCharts Annual Sales Trends with live Supabase habwa, bills, and approved requests
     if (this.chartsInstance && typeof this.chartsInstance.updateSalesBreakdown === 'function') {
-      this.chartsInstance.updateSalesBreakdown(this.habwaRecords, this.billsRecords, selectedYear)
+      this.chartsInstance.updateSalesBreakdown(
+        this.habwaRecords,
+        this.billsRecords,
+        this.requestsRecords,
+        selectedYear,
+        selectedMonth
+      )
     }
 
     // Sync ApexCharts Donut with live Supabase expense categories

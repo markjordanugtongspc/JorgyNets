@@ -58,32 +58,39 @@ export class ChartsManager {
   // END: ChartsManager.setDateFilter - Chart data refreshed for date
 
   // START: ChartsManager.updateSalesBreakdown - Aggregates 12-month annual gross habwa & expenses from Supabase
-  updateSalesBreakdown(habwaRecords = [], billsRecords = [], year = 2026) {
+  updateSalesBreakdown(habwaRecords = [], billsRecords = [], requestsRecords = [], year = new Date().getFullYear(), activeMonth = new Date().getMonth()) {
     if (!this.salesChartInstance) return
 
     const isClient = (sessionStorage.getItem('jn_session_role') && sessionStorage.getItem('jn_session_role') !== '0') || window.location.pathname.includes('/users/')
     const clientName = sessionStorage.getItem('jn_session_user') || 'Owner'
     const currentUid = sessionStorage.getItem('jn_session_uid')
 
-    const monthlyGross = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    const monthlyExpenses = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    const monthlyGross = Array(12).fill(0)
+    const monthlyExpenses = Array(12).fill(0)
 
-    // 1. Ingest gross habwa by month (0-11)
+    const resolveMonthYear = (forMonth, fallbackDateStr) => {
+      if (forMonth && /^\d{4}-\d{2}/.test(forMonth)) {
+        const [y, m] = forMonth.split('-').map(Number)
+        return { year: y, month: m - 1 }
+      }
+      if (!fallbackDateStr) return null
+      const d = new Date(fallbackDateStr)
+      return { year: d.getFullYear(), month: d.getMonth() }
+    }
+
+    // 1. Ingest gross habwa by month (0-11), respecting for_month if set
     habwaRecords.forEach((h) => {
-      if (!h.harvested_at) return
-      const d = new Date(h.harvested_at)
-      if (d.getFullYear() === year) {
-        const month = d.getMonth()
-        monthlyGross[month] += Number(h.amount || 0)
+      const period = resolveMonthYear(h.for_month, h.harvested_at)
+      if (period && period.year === year) {
+        monthlyGross[period.month] += Number(h.amount || 0)
       }
     })
 
-    // 2. Ingest operational expenses & deductions by month (0-11)
+    // 2. Ingest operational bills by month (0-11), respecting for_month if set
     billsRecords.forEach((b) => {
-      if (!b.bill_date) return
-      const d = new Date(b.bill_date)
-      if (d.getFullYear() === year) {
-        const month = d.getMonth()
+      const period = resolveMonthYear(b.for_month, b.bill_date)
+      if (period && period.year === year) {
+        const month = period.month
         if (isClient && currentUid) {
           const breakdown = Array.isArray(b.detailed_breakdown) ? b.detailed_breakdown : []
           const userShare = breakdown.find((item) => item.owner_id === currentUid)
@@ -98,31 +105,51 @@ export class ChartsManager {
       }
     })
 
-    // Calculate maximum amount to dynamically adjust Y-axis scale if revenue exceeds 16k
+    // 3. Ingest approved owner requests by month (0-11), respecting for_month if set
+    requestsRecords.forEach((r) => {
+      if (r.status !== 'Approved') return
+      const period = resolveMonthYear(r.for_month, r.request_date || r.created_at)
+      if (period && period.year === year) {
+        monthlyExpenses[period.month] += Number(r.amount || 0)
+      }
+    })
+
+    // Calculate maximum amount to dynamically adjust Y-axis scale
     const maxVal = Math.max(...monthlyGross, ...monthlyExpenses, 0)
     const yMax = maxVal > 14000 ? Math.ceil((maxVal * 1.2) / 1000) * 1000 : 16000
+    const xAxisColors = Array.from({ length: 12 }, (_, idx) => (idx === activeMonth ? '#6366f1' : '#94a3b8'))
 
+    this.salesChartInstance.customYear = year
     this.salesChartInstance.updateOptions({
+      xaxis: {
+        labels: {
+          style: {
+            colors: xAxisColors,
+            fontSize: '11px',
+            fontWeight: 600
+          }
+        }
+      },
       yaxis: {
         min: 0,
         max: yMax,
         tickAmount: 4,
         labels: {
-          formatter: (val) => `₱${(val / 1000).toFixed(0)}k`,
-          style: { colors: '#64748b', fontSize: '11px', fontWeight: 500 },
-        },
-      },
+          formatter: (val) => (val >= 1000 ? `₱${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₱${Math.round(val)}`),
+          style: { colors: '#64748b', fontSize: '11px', fontWeight: 500 }
+        }
+      }
     })
 
     this.salesChartInstance.updateSeries([
       {
         name: isClient ? `${clientName} Habwa (Income)` : 'Gross Habwa (Income)',
-        data: monthlyGross,
+        data: monthlyGross.map((v) => Math.round(v * 100) / 100)
       },
       {
         name: isClient ? 'Personal Deductions' : 'Total Expenses (Deductions)',
-        data: monthlyExpenses,
-      },
+        data: monthlyExpenses.map((v) => Math.round(v * 100) / 100)
+      }
     ])
   }
 
@@ -330,19 +357,20 @@ export class ChartsManager {
           markers: { radius: 12 },
         },
         tooltip: {
-          custom: function ({ series, seriesIndex, dataPointIndex, w }) {
+          custom: ({ series, dataPointIndex, w }) => {
             const month = w.globals.categoryLabels[dataPointIndex] || w.globals.labels[dataPointIndex]
-            const grossVal = series[0][dataPointIndex]
-            const expenseVal = series[1][dataPointIndex]
+            const activeYear = this.parent.salesChartInstance?.customYear || new Date().getFullYear()
+            const grossVal = series[0][dataPointIndex] ?? 0
+            const expenseVal = series[1][dataPointIndex] ?? 0
 
-            if (grossVal === null || grossVal === undefined) {
+            if (grossVal === 0 && expenseVal === 0) {
               return `
                 <div class="bg-slate-900 border border-slate-700/80 rounded-xl p-3 shadow-2xl text-xs font-poppins min-w-[170px]">
                   <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700/60">
-                    <span class="font-extrabold text-white text-xs font-averta">${month} 2026</span>
+                    <span class="font-extrabold text-white text-xs font-averta">${month} ${activeYear}</span>
                     <span class="text-[10px] font-semibold text-slate-400">No Data</span>
                   </div>
-                  <p class="text-[11px] text-slate-400">No habwa collection recorded for this month.</p>
+                  <p class="text-[11px] text-slate-400">No habwa or deduction recorded for this month.</p>
                 </div>
               `
             }
@@ -366,7 +394,7 @@ export class ChartsManager {
             return `
               <div class="bg-slate-900 border border-slate-700/80 rounded-xl p-3.5 shadow-2xl min-w-[220px] text-xs font-poppins">
                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/60">
-                  <span class="font-extrabold text-white text-xs font-averta tracking-wide">${month} 2026</span>
+                  <span class="font-extrabold text-white text-xs font-averta tracking-wide">${month} ${activeYear}</span>
                   <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${netProfit >= 0 ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40' : 'bg-rose-950 text-rose-400 border border-rose-500/40'}">
                     ${netProfit >= 0 ? (isClientUser ? '+ NET PAYOUT' : '+ PROFIT') : '- LOSS'}
                   </span>
@@ -395,7 +423,7 @@ export class ChartsManager {
                 </div>
               </div>
             `
-          }.bind(this),
+          }
         },
       }
 

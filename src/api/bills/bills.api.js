@@ -208,6 +208,7 @@ export class BillsApiController {
         attendant: payload.attendant || 'Admin Leo',
         status: payload.status || 'Audited',
         bill_date: payload.bill_date || payload.date || new Date().toISOString().split('T')[0],
+        ...(payload.for_month ? { for_month: payload.for_month } : {}),
         notes: payload.notes || ''
       }
 
