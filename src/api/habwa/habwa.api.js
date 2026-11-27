@@ -30,9 +30,27 @@ export class HabwaApiController {
     }
   }
 
+  async getNextRefCode() {
+    const { data, error } = await supabase
+      .from('habwa_logs')
+      .select('ref_code')
+
+    if (error || !Array.isArray(data)) {
+      return `HBW-${Date.now().toString().slice(-4)}`
+    }
+
+    const maxNum = data.reduce((max, row) => {
+      const match = String(row?.ref_code || '').match(/(\d+)$/)
+      const num = match ? parseInt(match[1], 10) : 0
+      return Number.isFinite(num) && num > max ? num : max
+    }, 0)
+
+    return `HBW-${(maxNum + 1).toString().padStart(3, '0')}`
+  }
+
   async create(payload) {
     try {
-      const record = {
+      const baseRecord = {
         owner_id: payload.owner_id,
         description: payload.description || payload.desc || 'Coin Box Habwa Collection',
         category: payload.category || 'Dual Coin Slot',
@@ -43,18 +61,28 @@ export class HabwaApiController {
         harvested_at: payload.harvested_at || payload.date || new Date().toISOString()
       }
 
-      if (payload.ref_code) {
-        record.ref_code = payload.ref_code
+      let refCode = payload.ref_code || await this.getNextRefCode()
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const record = { ...baseRecord, ref_code: refCode }
+        const { data, error } = await supabase
+          .from('habwa_logs')
+          .insert(record)
+          .select('*, users(id, full_name, avatar_url, category, units)')
+          .single()
+
+        if (!error) {
+          return { success: true, data }
+        }
+
+        const isConflict = error.code === '23505' || error.status === 409 || /duplicate|conflict|unique/i.test(error.message || '')
+        if (isConflict && attempt < 2) {
+          refCode = await this.getNextRefCode()
+          continue
+        }
+
+        throw error
       }
-
-      const { data, error } = await supabase
-        .from('habwa_logs')
-        .insert(record)
-        .select('*, users(id, full_name, avatar_url, category, units)')
-        .single()
-
-      if (error) throw error
-      return { success: true, data }
     } catch (err) {
       return { success: false, error: err.message }
     }

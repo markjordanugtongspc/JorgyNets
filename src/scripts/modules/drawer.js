@@ -108,6 +108,126 @@ export class DrawerManager {
   }
   // END: DrawerManager.unlockBodyScroll
 
+  // START: DrawerManager.bindDatepicker - Shared mobile-safe Flowbite Datepicker positioning and dismissal
+  bindDatepicker(inputEl, pickerInstance, drawerId = null) {
+    if (!inputEl || inputEl._datepickerBound) return
+    inputEl._datepickerBound = true
+    inputEl.setAttribute('inputmode', 'none')
+
+    let lastOpenedAt = 0
+    const markOpened = () => {
+      lastOpenedAt = Date.now()
+    }
+
+    const getPickerEl = () => {
+      return pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
+    }
+
+    const adjustPosition = () => {
+      const pickerEl = getPickerEl()
+      if (!pickerEl) return
+
+      const rect = inputEl.getBoundingClientRect()
+      const pickerRect = pickerEl.getBoundingClientRect()
+      const calendarHeight = pickerRect.height || 310
+      const calendarWidth = pickerRect.width || 280
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+
+      pickerEl.style.position = 'fixed'
+      pickerEl.style.zIndex = '60'
+
+      const clampedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - calendarWidth - 8))
+      pickerEl.style.left = `${clampedLeft}px`
+
+      if (spaceBelow < calendarHeight + 10 && spaceAbove > calendarHeight) {
+        const topPosition = Math.max(8, rect.top - calendarHeight - 6)
+        pickerEl.style.top = `${topPosition}px`
+        pickerEl.classList.remove('datepicker-orient-bottom')
+        pickerEl.classList.add('datepicker-orient-top')
+      } else {
+        const topPosition = Math.min(window.innerHeight - calendarHeight - 8, rect.bottom + 6)
+        pickerEl.style.top = `${Math.max(8, topPosition)}px`
+        pickerEl.classList.remove('datepicker-orient-top')
+        pickerEl.classList.add('datepicker-orient-bottom')
+      }
+    }
+
+    const throttledAdjust = () => {
+      requestAnimationFrame(adjustPosition)
+    }
+
+    const hidePicker = () => {
+      const pickerEl = getPickerEl()
+      if (typeof pickerInstance?.hide === 'function') {
+        pickerInstance.hide()
+      }
+      if (pickerEl) {
+        pickerEl.classList.remove('active', 'block')
+        pickerEl.classList.add('hidden')
+      }
+      inputEl.blur()
+    }
+
+    ;['show', 'focus', 'click', 'changeMonth', 'changeYear', 'changeView'].forEach((evt) => {
+      inputEl.addEventListener(evt, () => {
+        if (evt === 'show' || evt === 'focus' || evt === 'click') {
+          markOpened()
+        }
+        setTimeout(adjustPosition, 10)
+      })
+    })
+
+    const setupPickerObserver = () => {
+      const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown')
+      if (pickerEl && !pickerEl._hasSizeObserver) {
+        pickerEl._hasSizeObserver = true
+        const observer = new ResizeObserver(() => throttledAdjust())
+        observer.observe(pickerEl)
+        pickerEl.addEventListener('click', () => setTimeout(adjustPosition, 15))
+      }
+    }
+
+    inputEl.addEventListener('focus', () => setTimeout(setupPickerObserver, 50))
+    inputEl.addEventListener('click', () => {
+      markOpened()
+      if (typeof pickerInstance?.show === 'function') {
+        pickerInstance.show()
+      }
+      setTimeout(setupPickerObserver, 50)
+      setTimeout(adjustPosition, 15)
+    })
+
+    // Dismiss on desktop wheel outside the picker (after grace period)
+    const handleWheel = (e) => {
+      if (Date.now() - lastOpenedAt < 400) return
+      const pickerEl = getPickerEl()
+      if (pickerEl && !pickerEl.contains(e.target) && e.target !== inputEl) {
+        hidePicker()
+      }
+    }
+    document.addEventListener('wheel', handleWheel, { capture: true, passive: true })
+
+    // Re-anchor on drawer/window scroll; only dismiss if input scrolled out of view
+    const handleScroll = () => {
+      const pickerEl = getPickerEl()
+      if (!pickerEl || pickerEl.classList.contains('hidden')) return
+      const rect = inputEl.getBoundingClientRect()
+      if (Date.now() - lastOpenedAt > 400 && (rect.bottom < 0 || rect.top > window.innerHeight)) {
+        hidePicker()
+        return
+      }
+      throttledAdjust()
+    }
+
+    window.addEventListener('resize', throttledAdjust, { passive: true })
+    if (drawerId) {
+      const drawerEl = document.getElementById(drawerId)
+      drawerEl?.addEventListener('scroll', handleScroll, { passive: true })
+    }
+  }
+  // END: DrawerManager.bindDatepicker
+
   // ==========================================
   // SUBCHILD CLASS: HabwaDrawerController
   // ==========================================
@@ -178,10 +298,10 @@ export class DrawerManager {
       if (dateEl && window.Datepicker) {
         if (dateEl._datepicker) return
 
-        // If Flowbite already registered an instance on this element, detach cleanly
+        // If Flowbite already registered an instance on this element, attach shared mobile-safe binding
         if (typeof dateEl.datepicker === 'object' && dateEl.datepicker) {
           dateEl._datepicker = dateEl.datepicker
-          this.bindDatepickerAutoFlip(dateEl, dateEl._datepicker)
+          this.parent.bindDatepicker(dateEl, dateEl._datepicker, 'drawer-habwa')
           return
         }
 
@@ -192,84 +312,7 @@ export class DrawerManager {
         })
 
         dateEl._datepicker = pickerInstance
-        this.bindDatepickerAutoFlip(dateEl, pickerInstance)
-      }
-    }
-
-    bindDatepickerAutoFlip(inputEl, pickerInstance) {
-      if (!inputEl) return
-
-      const adjustPosition = () => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
-        if (!pickerEl) return
-
-        const rect = inputEl.getBoundingClientRect()
-        const pickerRect = pickerEl.getBoundingClientRect()
-        const calendarHeight = pickerRect.height || 310
-        const spaceBelow = window.innerHeight - rect.bottom
-        const spaceAbove = rect.top
-
-        // If space below is not enough and space above is larger, flip to top
-        if (spaceBelow < calendarHeight + 10 && spaceAbove > calendarHeight) {
-          const topPosition = rect.top - calendarHeight + window.scrollY - 6
-          pickerEl.style.top = `${Math.max(10, topPosition)}px`
-          pickerEl.classList.remove('datepicker-orient-bottom')
-          pickerEl.classList.add('datepicker-orient-top')
-        } else {
-          // Anchor directly below input
-          const topPosition = rect.bottom + window.scrollY + 6
-          pickerEl.style.top = `${topPosition}px`
-          pickerEl.classList.remove('datepicker-orient-top')
-          pickerEl.classList.add('datepicker-orient-bottom')
-        }
-      }
-
-      const throttledAdjust = () => {
-        requestAnimationFrame(adjustPosition)
-      }
-
-      ['show', 'focus', 'click', 'changeMonth', 'changeYear', 'changeView'].forEach((evt) => {
-        inputEl.addEventListener(evt, () => setTimeout(adjustPosition, 10))
-      })
-
-      // Observe picker view size changes (e.g. clicking year/month switch changes height)
-      // to immediately re-anchor and prevent any white-space gap or clipping
-      const setupPickerObserver = () => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown')
-        if (pickerEl && !pickerEl._hasSizeObserver) {
-          pickerEl._hasSizeObserver = true
-          const observer = new ResizeObserver(() => throttledAdjust())
-          observer.observe(pickerEl)
-          // Also listen to view clicks directly inside the picker header
-          pickerEl.addEventListener('click', () => setTimeout(adjustPosition, 15))
-        }
-      }
-
-      inputEl.addEventListener('focus', () => setTimeout(setupPickerObserver, 50))
-      inputEl.addEventListener('click', () => setTimeout(setupPickerObserver, 50))
-
-      // Instant dismiss on ANY scroll or wheel outside the datepicker
-      const dismissPicker = (e) => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
-        if (pickerEl && !pickerEl.contains(e.target) && e.target !== inputEl) {
-          if (typeof pickerInstance.hide === 'function') {
-            pickerInstance.hide()
-          }
-          pickerEl.classList.remove('active', 'block')
-          pickerEl.classList.add('hidden')
-          inputEl.blur()
-        }
-      }
-
-      // Capture all scroll and wheel events on document, window, and any scrolling container (drawers)
-      window.addEventListener('scroll', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('scroll', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('wheel', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('touchmove', dismissPicker, { capture: true, passive: true })
-
-      const drawerHabwa = document.getElementById('drawer-habwa')
-      if (drawerHabwa) {
-        drawerHabwa.addEventListener('scroll', dismissPicker, { passive: true })
+        this.parent.bindDatepicker(dateEl, pickerInstance, 'drawer-habwa')
       }
     }
     // END: HabwaDrawerController.initDatepicker
@@ -1061,7 +1104,7 @@ export class DrawerManager {
         const item = tm?.records?.find((r) => r.id === this.editingId)
         const targetDbId = item?.dbId || this.editingId
 
-        await habwaApi.update(targetDbId, {
+        const res = await habwaApi.update(targetDbId, {
           description: desc,
           category,
           amount,
@@ -1069,12 +1112,20 @@ export class DrawerManager {
           harvested_at: new Date(date).toISOString(),
           ...(ownerId ? { owner_id: ownerId } : {})
         })
+        if (!res?.success) {
+          this.parent.animations?.toast?.show(res?.error || 'Failed to update Habwa collection.', 'error')
+          return
+        }
         this.parent.animations?.toast?.show('Habwa collection updated successfully!')
       } else {
-        const nextNum = (tm?.records?.length || 0) + 1
-        const refCode = `HBW-${nextNum.toString().padStart(3, '0')}`
+        const maxNum = (tm?.records || []).reduce((max, r) => {
+          const match = String(r?.id || r?.ref_code || '').match(/(\d+)$/)
+          const num = match ? parseInt(match[1], 10) : 0
+          return Number.isFinite(num) && num > max ? num : max
+        }, 0)
+        const refCode = `HBW-${(maxNum + 1).toString().padStart(3, '0')}`
 
-        await habwaApi.create({
+        const res = await habwaApi.create({
           ref_code: refCode,
           owner_id: ownerId,
           description: desc,
@@ -1085,6 +1136,10 @@ export class DrawerManager {
           status: 'Audited',
           harvested_at: new Date(date).toISOString()
         })
+        if (!res?.success) {
+          this.parent.animations?.toast?.show(res?.error || 'Failed to log Habwa collection.', 'error')
+          return
+        }
         this.parent.animations?.toast?.show('Habwa collection logged to database!')
       }
 
@@ -1196,7 +1251,7 @@ export class DrawerManager {
 
           if (typeof dateEl.datepicker === 'object' && dateEl.datepicker) {
             dateEl._datepicker = dateEl.datepicker
-            this.bindDatepickerAutoFlip(dateEl, dateEl._datepicker)
+            this.parent.bindDatepicker(dateEl, dateEl._datepicker, 'drawer-bills')
             return
           }
 
@@ -1207,80 +1262,8 @@ export class DrawerManager {
           })
 
           dateEl._datepicker = pickerInstance
-          this.bindDatepickerAutoFlip(dateEl, pickerInstance)
+          this.parent.bindDatepicker(dateEl, pickerInstance, 'drawer-bills')
         }
-      }
-    }
-
-    bindDatepickerAutoFlip(inputEl, pickerInstance) {
-      if (!inputEl) return
-
-      const adjustPosition = () => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
-        if (!pickerEl) return
-
-        const rect = inputEl.getBoundingClientRect()
-        const pickerRect = pickerEl.getBoundingClientRect()
-        const calendarHeight = pickerRect.height || 310
-        const spaceBelow = window.innerHeight - rect.bottom
-        const spaceAbove = rect.top
-
-        // If space below is not enough and space above is larger, flip to top
-        if (spaceBelow < calendarHeight + 10 && spaceAbove > calendarHeight) {
-          const topPosition = rect.top - calendarHeight + window.scrollY - 6
-          pickerEl.style.top = `${Math.max(10, topPosition)}px`
-          pickerEl.classList.remove('datepicker-orient-bottom')
-          pickerEl.classList.add('datepicker-orient-top')
-        } else {
-          // Anchor directly below input
-          const topPosition = rect.bottom + window.scrollY + 6
-          pickerEl.style.top = `${topPosition}px`
-          pickerEl.classList.remove('datepicker-orient-top')
-          pickerEl.classList.add('datepicker-orient-bottom')
-        }
-      }
-
-      const throttledAdjust = () => {
-        requestAnimationFrame(adjustPosition)
-      }
-
-      ['show', 'focus', 'click', 'changeMonth', 'changeYear', 'changeView'].forEach((evt) => {
-        inputEl.addEventListener(evt, () => setTimeout(adjustPosition, 10))
-      })
-
-      const setupPickerObserver = () => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown')
-        if (pickerEl && !pickerEl._hasSizeObserver) {
-          pickerEl._hasSizeObserver = true
-          const observer = new ResizeObserver(() => throttledAdjust())
-          observer.observe(pickerEl)
-          pickerEl.addEventListener('click', () => setTimeout(adjustPosition, 15))
-        }
-      }
-
-      inputEl.addEventListener('focus', () => setTimeout(setupPickerObserver, 50))
-      inputEl.addEventListener('click', () => setTimeout(setupPickerObserver, 50))
-
-      const dismissPicker = (e) => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
-        if (pickerEl && !pickerEl.contains(e.target) && e.target !== inputEl) {
-          if (typeof pickerInstance.hide === 'function') {
-            pickerInstance.hide()
-          }
-          pickerEl.classList.remove('active', 'block')
-          pickerEl.classList.add('hidden')
-          inputEl.blur()
-        }
-      }
-
-      window.addEventListener('scroll', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('scroll', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('wheel', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('touchmove', dismissPicker, { capture: true, passive: true })
-
-      const drawerBills = document.getElementById('drawer-bills')
-      if (drawerBills) {
-        drawerBills.addEventListener('scroll', dismissPicker, { passive: true })
       }
     }
     // END: BillsDrawerController.initDatepicker
@@ -2221,7 +2204,7 @@ export class DrawerManager {
 
         if (typeof dateEl.datepicker === 'object' && dateEl.datepicker) {
           dateEl._datepicker = dateEl.datepicker
-          this.bindDatepickerAutoFlip(dateEl, dateEl._datepicker)
+          this.parent.bindDatepicker(dateEl, dateEl._datepicker, 'drawer-request')
           return
         }
 
@@ -2232,75 +2215,7 @@ export class DrawerManager {
         })
 
         dateEl._datepicker = pickerInstance
-        this.bindDatepickerAutoFlip(dateEl, pickerInstance)
-      }
-    }
-
-    bindDatepickerAutoFlip(inputEl, pickerInstance) {
-      if (!inputEl) return
-
-      const adjustPosition = () => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
-        if (!pickerEl) return
-
-        const rect = inputEl.getBoundingClientRect()
-        const pickerRect = pickerEl.getBoundingClientRect()
-        const calendarHeight = pickerRect.height || 310
-        const spaceBelow = window.innerHeight - rect.bottom
-        const spaceAbove = rect.top
-
-        if (spaceBelow < calendarHeight + 10 && spaceAbove > calendarHeight) {
-          const topPosition = rect.top - calendarHeight + window.scrollY - 6
-          pickerEl.style.top = `${Math.max(10, topPosition)}px`
-          pickerEl.classList.remove('datepicker-orient-bottom')
-          pickerEl.classList.add('datepicker-orient-top')
-        } else {
-          const topPosition = rect.bottom + window.scrollY + 6
-          pickerEl.style.top = `${topPosition}px`
-          pickerEl.classList.remove('datepicker-orient-top')
-          pickerEl.classList.add('datepicker-orient-bottom')
-        }
-      }
-
-      const throttledAdjust = () => requestAnimationFrame(adjustPosition)
-
-      ['show', 'focus', 'click', 'changeMonth', 'changeYear', 'changeView'].forEach((evt) => {
-        inputEl.addEventListener(evt, () => setTimeout(adjustPosition, 10))
-      })
-
-      const setupPickerObserver = () => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown')
-        if (pickerEl && !pickerEl._hasSizeObserver) {
-          pickerEl._hasSizeObserver = true
-          const observer = new ResizeObserver(() => throttledAdjust())
-          observer.observe(pickerEl)
-          pickerEl.addEventListener('click', () => setTimeout(adjustPosition, 15))
-        }
-      }
-
-      inputEl.addEventListener('focus', () => setTimeout(setupPickerObserver, 50))
-      inputEl.addEventListener('click', () => setTimeout(setupPickerObserver, 50))
-
-      const dismissPicker = (e) => {
-        const pickerEl = pickerInstance?.picker?.element || document.querySelector('.datepicker.dropdown.active')
-        if (pickerEl && !pickerEl.contains(e.target) && e.target !== inputEl) {
-          if (typeof pickerInstance.hide === 'function') {
-            pickerInstance.hide()
-          }
-          pickerEl.classList.remove('active', 'block')
-          pickerEl.classList.add('hidden')
-          inputEl.blur()
-        }
-      }
-
-      window.addEventListener('scroll', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('scroll', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('wheel', dismissPicker, { capture: true, passive: true })
-      document.addEventListener('touchmove', dismissPicker, { capture: true, passive: true })
-
-      const drawerReq = document.getElementById('drawer-request')
-      if (drawerReq) {
-        drawerReq.addEventListener('scroll', dismissPicker, { passive: true })
+        this.parent.bindDatepicker(dateEl, pickerInstance, 'drawer-request')
       }
     }
 
@@ -4683,10 +4598,12 @@ export class DrawerManager {
         if (window.Datepicker) {
           if (startInput && !startInput._datepicker) {
             startInput._datepicker = new window.Datepicker(startInput, { autohide: true, format: 'yyyy-mm-dd' })
+            this.drawer.parent.bindDatepicker(startInput, startInput._datepicker, 'drawer-export')
             startInput.addEventListener('changeDate', () => this.drawer.onFilterChanged())
           }
           if (endInput && !endInput._datepicker) {
             endInput._datepicker = new window.Datepicker(endInput, { autohide: true, format: 'yyyy-mm-dd' })
+            this.drawer.parent.bindDatepicker(endInput, endInput._datepicker, 'drawer-export')
             endInput.addEventListener('changeDate', () => this.drawer.onFilterChanged())
           }
         }
