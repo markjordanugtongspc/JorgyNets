@@ -50,12 +50,12 @@
         </div>
 
         <!-- Top-Right Action Buttons -->
-        <div class="flex items-center flex-wrap gap-2">
+        <div class="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:flex sm:items-center sm:flex-wrap sm:gap-2">
           <!-- Expandable Summary KPI Toggle Button with Flowbite Tooltip -->
           <button id="summary-toggle" data-tooltip-target="tooltip-toggle" data-tooltip-placement="top" type="button"
-            class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-white dark:bg-slate-800 border border-blue-300 dark:border-blue-800 hover:bg-blue-600 hover:text-white hover:border-blue-600 active:bg-blue-700 active:text-white dark:hover:bg-blue-600 dark:hover:text-white rounded-xl transition shadow-2xs cursor-pointer group/toggle">
+            class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-blue-600 border border-blue-600 sm:text-blue-700 sm:dark:text-blue-300 sm:bg-white sm:dark:bg-slate-800 sm:border-blue-300 sm:dark:border-blue-800 hover:bg-blue-700 sm:hover:bg-blue-600 hover:text-white hover:border-blue-600 active:bg-blue-700 active:text-white dark:hover:bg-blue-600 dark:hover:text-white rounded-xl transition shadow-2xs cursor-pointer group/toggle">
             <svg
-              class="w-3.5 h-3.5 me-1.5 text-blue-600 dark:text-blue-400 group-hover/toggle:text-white transition-colors"
+              class="w-3.5 h-3.5 me-1.5 text-white sm:text-blue-600 sm:dark:text-blue-400 sm:group-hover/toggle:text-white transition-colors"
               fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -68,11 +68,11 @@
             <div class="tooltip-arrow" data-popper-arrow></div>
           </div>
 
-          <!-- Export CSV Button (Sky Blue outline, fills on hover and click) -->
+          <!-- Export CSV Button (Filled Sky Blue on mobile, Sky Blue outline on desktop that fills on hover) -->
           <button id="export-btn" type="button"
-            class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-800 border border-sky-300 dark:border-sky-800 hover:bg-sky-600 hover:text-white hover:border-sky-600 active:bg-sky-700 active:text-white dark:hover:bg-sky-600 dark:hover:text-white rounded-xl transition shadow-2xs cursor-pointer group/export">
+            class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-sky-600 border border-sky-600 sm:text-sky-700 sm:dark:text-sky-300 sm:bg-white sm:dark:bg-slate-800 sm:border-sky-300 sm:dark:border-sky-800 hover:bg-sky-700 sm:hover:bg-sky-600 hover:text-white hover:border-sky-600 active:bg-sky-700 active:text-white dark:hover:bg-sky-600 dark:hover:text-white rounded-xl transition shadow-2xs cursor-pointer group/export">
             <svg
-              class="w-3.5 h-3.5 me-1.5 text-sky-600 dark:text-sky-400 group-hover/export:text-white transition-colors"
+              class="w-3.5 h-3.5 me-1.5 text-white sm:text-sky-600 sm:dark:text-sky-400 sm:group-hover/export:text-white transition-colors"
               fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -92,9 +92,9 @@
             <span>Print</span>
           </button>
 
-          <!-- Primary Add Entry Button (Solid emerald fill) -->
+          <!-- Primary Add Entry Button (Solid emerald fill, wider & taller) -->
           <button id="add-btn" type="button"
-            class="inline-flex items-center px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-md shadow-emerald-600/30 transition cursor-pointer">
+            class="col-span-2 w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 sm:py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-md shadow-emerald-600/30 transition cursor-pointer">
             <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
             </svg>
@@ -267,17 +267,19 @@
           </div>
 
           <!-- Filter By Dropdown (Owner / Category) -->
-          <div class="flex items-center space-x-2 shrink-0">
+          <div class="relative w-full md:w-auto flex items-center shrink-0">
             <button id="filter-btn" data-dropdown-toggle="filter-menu"
-              class="shrink-0 inline-flex items-center justify-center text-white dark:text-slate-200 bg-blue-700/90 dark:bg-slate-800 border border-blue-400/50 dark:border-slate-700 hover:bg-blue-800 dark:hover:bg-slate-700 focus:ring-4 focus:ring-blue-400/40 dark:focus:ring-slate-700 shadow-2xs font-semibold rounded-xl text-xs px-3.5 py-2 transition cursor-pointer"
+              class="w-full md:w-64 shrink-0 inline-flex items-center justify-between text-white dark:text-slate-200 bg-blue-700/90 dark:bg-slate-800 border border-blue-400/50 dark:border-slate-700 hover:bg-blue-800 dark:hover:bg-slate-700 focus:ring-4 focus:ring-blue-400/40 dark:focus:ring-slate-700 shadow-2xs font-semibold rounded-xl text-xs px-4 py-2.5 transition cursor-pointer"
               type="button">
-              <svg class="w-4 h-4 me-1.5 text-blue-200 dark:text-blue-400" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M18.796 4H5.204a1 1 0 0 0-.753 1.659l5.302 6.058a1 1 0 0 1 .247.659v4.874a.5.5 0 0 0 .2.4l3 2.25a.5.5 0 0 0 .8-.4v-7.124a1 1 0 0 1 .247-.659l5.302-6.059c.566-.646.106-1.658-.753-1.658Z" />
-              </svg>
-              <span id="filter-label">All Owners</span>
-              <svg class="w-3.5 h-3.5 ms-1.5 text-blue-200 dark:text-slate-400" fill="none" viewBox="0 0 24 24"
+              <span class="inline-flex items-center min-w-0">
+                <svg class="w-4 h-4 me-2 text-blue-200 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24"
+                  stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M18.796 4H5.204a1 1 0 0 0-.753 1.659l5.302 6.058a1 1 0 0 1 .247.659v4.874a.5.5 0 0 0 .2.4l3 2.25a.5.5 0 0 0 .8-.4v-7.124a1 1 0 0 1 .247-.659l5.302-6.059c.566-.646.106-1.658-.753-1.658Z" />
+                </svg>
+                <span id="filter-label" class="truncate">All Owners</span>
+              </span>
+              <svg class="w-3.5 h-3.5 ms-2 text-blue-200 dark:text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
               </svg>
@@ -285,7 +287,7 @@
 
             <!-- Flowbite Filter Dropdown Menu -->
             <div id="filter-menu"
-              class="z-30 hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-56 p-1.5 font-poppins">
+              class="z-30 hidden bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-full min-w-[16rem] md:w-72 p-1.5 font-poppins">
               <div
                 class="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700">
                 Filter by Pisonet Owner

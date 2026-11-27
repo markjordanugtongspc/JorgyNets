@@ -625,9 +625,9 @@ export class TableManager {
 
                   <!-- Mobile Card Action Button: View Details -->
                   <div class="pt-1">
-                    <button id="view-card-${item.id}" type="button" data-action="view" data-id="${item.id}" title="View Details" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 active:bg-blue-200 dark:active:bg-blue-900 border border-blue-200 dark:border-blue-800/70 transition-all cursor-pointer font-averta">
+                    <button id="view-card-${item.id}" type="button" data-action="view" data-id="${item.id}" title="View Details" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-xs transition-all cursor-pointer font-averta">
                       <span>View Details</span>
-                      <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg class="w-3.5 h-3.5 text-white/90 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                       </svg>
                     </button>
@@ -1021,9 +1021,9 @@ export class TableManager {
 
                   <!-- Mobile Card Action Buttons -->
                   <div class="pt-1 flex items-center gap-2">
-                    <button id="view-card-${item.id}" type="button" data-action="view" data-id="${item.id}" title="View Details" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 active:bg-rose-200 dark:active:bg-rose-900 border border-rose-200 dark:border-rose-800/70 transition-all cursor-pointer font-averta">
+                    <button id="view-card-${item.id}" type="button" data-action="view" data-id="${item.id}" title="View Details" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-xs transition-all cursor-pointer font-averta">
                       <span>View Details</span>
-                      <svg class="w-3.5 h-3.5 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg class="w-3.5 h-3.5 text-white/90 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                       </svg>
                     </button>
@@ -1423,9 +1423,9 @@ export class TableManager {
 
                   <!-- Mobile Card Action Buttons -->
                   <div class="pt-1 flex items-center gap-2">
-                    <button id="view-card-${item.id}" type="button" data-action="view" data-id="${item.id}" title="View Details" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 active:bg-blue-200 dark:active:bg-blue-900 border border-blue-200 dark:border-blue-800/70 transition-all cursor-pointer font-averta">
+                    <button id="view-card-${item.id}" type="button" data-action="view" data-id="${item.id}" title="View Details" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 shadow-xs transition-all cursor-pointer font-averta">
                       <span>View Details</span>
-                      <svg class="w-3.5 h-3.5 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg class="w-3.5 h-3.5 text-white/90 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                       </svg>
                     </button>
