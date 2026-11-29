@@ -3057,7 +3057,7 @@ export class DrawerManager {
       }
 
       if (!ownerId) {
-        this.parent.animations?.toast?.show('Error: Please select a valid unit owner from the list')
+        this.parent.animations?.toast?.show('Error: Please select a valid unit owner from the list', 'error')
         return
       }
 
@@ -3077,19 +3077,13 @@ export class DrawerManager {
         })
 
         if (!updateRes.success) {
-          this.parent.animations?.toast?.show(`Update failed: ${updateRes.error || 'Server error'}`)
+          this.parent.animations?.toast?.show(`Update failed: ${updateRes.error || 'Server error'}`, 'error')
           return
         }
 
         this.parent.animations?.toast?.show('Request updated successfully!')
       } else {
-        // Dynamic count: if only 1 data in DB, next is 1. If 2, next is 2. If 0, next is 0 (or 1st entry).
-        const existingCount = tm?.records?.length || 0
-        const seqNumber = existingCount + 1
-        const refCode = `REQ-${(10000 + seqNumber).toString()}`
-
         const createRes = await requestsApi.create({
-          ref_code: refCode,
           owner_id: ownerId,
           category,
           amount,
@@ -3103,7 +3097,7 @@ export class DrawerManager {
         })
 
         if (!createRes.success) {
-          this.parent.animations?.toast?.show(`Failed to log request: ${createRes.error || 'Database error'}`)
+          this.parent.animations?.toast?.show(`Failed to log request: ${createRes.error || 'Database error'}`, 'error')
           return
         }
 

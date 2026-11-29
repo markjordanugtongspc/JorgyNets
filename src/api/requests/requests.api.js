@@ -30,9 +30,27 @@ export class RequestsApiController {
     }
   }
 
+  async getNextRefCode() {
+    const { data, error } = await supabase
+      .from('requests')
+      .select('ref_code')
+
+    if (error || !Array.isArray(data)) {
+      return `REQ-${Date.now().toString().slice(-5)}`
+    }
+
+    const maxNum = data.reduce((max, row) => {
+      const match = String(row?.ref_code || '').match(/(\d+)$/)
+      const num = match ? parseInt(match[1], 10) : 0
+      return Number.isFinite(num) && num > max ? num : max
+    }, 10000)
+
+    return `REQ-${Math.max(10000, maxNum) + 1}`
+  }
+
   async create(payload) {
     try {
-      const record = {
+      const baseRecord = {
         owner_id: payload.owner_id,
         category: payload.category || 'Personal Withdrawal',
         amount: Number(payload.amount || 0),
@@ -46,18 +64,28 @@ export class RequestsApiController {
         policy_check: payload.policy_check || 'Within limit'
       }
 
-      if (payload.ref_code) {
-        record.ref_code = payload.ref_code
+      let refCode = payload.ref_code || await this.getNextRefCode()
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const record = { ...baseRecord, ref_code: refCode }
+        const { data, error } = await supabase
+          .from('requests')
+          .insert(record)
+          .select('*, users!requests_owner_id_fkey(id, full_name, avatar_url, category, units)')
+          .single()
+
+        if (!error) {
+          return { success: true, data }
+        }
+
+        const isConflict = error.code === '23505' || error.status === 409 || /duplicate|conflict|unique/i.test(error.message || '')
+        if (isConflict && attempt < 2) {
+          refCode = await this.getNextRefCode()
+          continue
+        }
+
+        throw error
       }
-
-      const { data, error } = await supabase
-        .from('requests')
-        .insert(record)
-        .select('*, users!requests_owner_id_fkey(id, full_name, avatar_url, category, units)')
-        .single()
-
-      if (error) throw error
-      return { success: true, data }
     } catch (err) {
       return { success: false, error: err.message }
     }
