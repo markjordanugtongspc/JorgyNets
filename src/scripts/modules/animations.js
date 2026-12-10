@@ -578,14 +578,15 @@ export class AnimationsManager {
   StackedDeckController = class {
     constructor(parent) {
       this.parent = parent
-      this.cardIds = ['kpi-revenue', 'kpi-terminals', 'kpi-monthly']
+      this.allCardIds = ['kpi-revenue', 'kpi-terminals', 'kpi-monthly', 'kpi-remaining-cash']
+      this.cardIds = [...this.allCardIds]
       this.currentIndex = 0
       this.isAnimating = false
       this.isMobileView = false
     }
 
     getContainer() {
-      // Exclusively target summary-cards (Habwa page) for the stacked deck animation
+      // Exclusively target summary-cards for the stacked deck animation
       return document.getElementById('summary-cards')
     }
 
@@ -593,6 +594,9 @@ export class AnimationsManager {
     init() {
       const container = this.getContainer()
       if (!container) return
+
+      this.cardIds = this.allCardIds.filter((id) => Boolean(document.getElementById(id)))
+      if (this.cardIds.length === 0) return
 
       this.updateViewportState()
       window.addEventListener('resize', () => {
@@ -610,6 +614,8 @@ export class AnimationsManager {
         card.addEventListener('click', (e) => {
           // Only perform stacked deck flip when on mobile screens (< 640px)
           if (!this.isMobileView || this.isAnimating) return
+          // Do not flip the deck when interacting with inline card controls (e.g. Set Capital)
+          if (e.target.closest('button, input, a, select, textarea, .pi-no-zoom')) return
           // If user taps the active top card, advance to next card
           if (index === this.currentIndex) {
             this.next()
@@ -654,17 +660,17 @@ export class AnimationsManager {
 
     // START: StackedDeckController.updateViewportState - Detects viewport and resets desktop grid
     updateViewportState() {
-      const wasMobile = this.isMobileView
       this.isMobileView = window.innerWidth < 640
       const container = this.getContainer()
       const indicators = document.getElementById('kpi-deck-indicators')
+      const minHeightClass = this.cardIds.length >= 4 ? 'min-h-[172px]' : 'min-h-[160px]'
 
       if (this.isMobileView) {
-        container?.classList.add('relative', 'min-h-[160px]')
+        container?.classList.add('relative', minHeightClass)
         indicators?.classList.remove('hidden')
         this.renderDeck()
       } else {
-        container?.classList.remove('relative', 'min-h-[160px]')
+        container?.classList.remove('relative', 'min-h-[160px]', 'min-h-[172px]')
         indicators?.classList.add('hidden')
         this.resetDesktopStyles()
       }
@@ -675,20 +681,25 @@ export class AnimationsManager {
     mountIndicators(container) {
       if (document.getElementById('kpi-deck-indicators')) return
 
+      const labels = ['Card 1', 'Card 2', 'Card 3', 'Remaining Cash']
       const indicatorWrap = document.createElement('div')
       indicatorWrap.id = 'kpi-deck-indicators'
       indicatorWrap.className = 'sm:hidden flex items-center justify-center space-x-2 pt-1 pb-1 select-none'
-      indicatorWrap.innerHTML = `
-        <button id="dot-kpi-0" type="button" class="w-6 h-1.5 rounded-full bg-emerald-500 transition-all duration-300" aria-label="Habwa card"></button>
-        <button id="dot-kpi-1" type="button" class="w-2 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300" aria-label="Deductions card"></button>
-        <button id="dot-kpi-2" type="button" class="w-2 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300" aria-label="Payout card"></button>
-        <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 ms-2">Tap to flip</span>
-      `
+      indicatorWrap.innerHTML =
+        this.cardIds
+          .map(
+            (_, idx) =>
+              `<button id="dot-kpi-${idx}" type="button" class="${
+                idx === 0 ? 'w-6 bg-emerald-500' : 'w-2 bg-slate-300 dark:bg-slate-700'
+              } h-1.5 rounded-full transition-all duration-300" aria-label="${labels[idx] || `Card ${idx + 1}`}"></button>`
+          )
+          .join('') +
+        `<span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 ms-2">Tap to flip</span>`
 
       container.after(indicatorWrap)
 
       // Bind indicator dots
-      ;[0, 1, 2].forEach((idx) => {
+      this.cardIds.forEach((_, idx) => {
         document.getElementById(`dot-kpi-${idx}`)?.addEventListener('click', () => {
           if (!this.isAnimating) this.goTo(idx)
         })
@@ -735,39 +746,47 @@ export class AnimationsManager {
         card.style.cursor = 'pointer'
 
         if (offset === 0) {
-          // Top Active Card: placed at top 20px, front z-index 30, full scale
-          card.style.zIndex = '30'
-          card.style.top = '20px'
+          // Top Active Card
+          card.style.zIndex = '40'
+          card.style.top = n >= 4 ? '24px' : '20px'
           card.style.transform = 'translateY(0px) scale(1)'
           card.style.opacity = '1'
           card.style.pointerEvents = 'auto'
           card.setAttribute('aria-hidden', 'false')
         } else if (offset === 1) {
-          // 2nd Stacked Deck Card behind: peeking at top (top 10px), scaled 0.96, z-index 20
-          card.style.zIndex = '20'
-          card.style.top = '10px'
+          // 2nd Stacked Deck Card behind
+          card.style.zIndex = '30'
+          card.style.top = n >= 4 ? '16px' : '10px'
           card.style.transform = 'translateY(0px) scale(0.96)'
-          card.style.opacity = '0.90'
+          card.style.opacity = '0.92'
+          card.style.pointerEvents = 'auto'
+          card.setAttribute('aria-hidden', 'true')
+        } else if (offset === 2) {
+          // 3rd Stacked Deck Card behind
+          card.style.zIndex = '20'
+          card.style.top = n >= 4 ? '8px' : '0px'
+          card.style.transform = 'translateY(0px) scale(0.92)'
+          card.style.opacity = '0.82'
           card.style.pointerEvents = 'auto'
           card.setAttribute('aria-hidden', 'true')
         } else {
-          // 3rd Stacked Deck Card behind: peeking higher at top (top 0px), scaled 0.92, z-index 10
+          // 4th Stacked Deck Card behind
           card.style.zIndex = '10'
           card.style.top = '0px'
-          card.style.transform = 'translateY(0px) scale(0.92)'
-          card.style.opacity = '0.78'
+          card.style.transform = 'translateY(0px) scale(0.88)'
+          card.style.opacity = '0.72'
           card.style.pointerEvents = 'auto'
           card.setAttribute('aria-hidden', 'true')
         }
       })
 
       // Update indicator dots active colors
-      const dotColors = ['bg-emerald-500', 'bg-rose-500', 'bg-amber-500']
-      ;[0, 1, 2].forEach((idx) => {
+      const dotColors = ['bg-emerald-500', 'bg-rose-500', 'bg-amber-500', 'bg-indigo-500']
+      this.cardIds.forEach((_, idx) => {
         const dot = document.getElementById(`dot-kpi-${idx}`)
         if (!dot) return
         if (idx === this.currentIndex) {
-          dot.className = `w-6 h-1.5 rounded-full ${dotColors[idx]} shadow-xs transition-all duration-300`
+          dot.className = `w-6 h-1.5 rounded-full ${dotColors[idx] || 'bg-indigo-500'} shadow-xs transition-all duration-300`
         } else {
           dot.className = 'w-2 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300'
         }
