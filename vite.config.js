@@ -39,6 +39,8 @@ export default defineConfig({
             req.url = '/frontend/users/exports/index.html'
           } else if (req.url === '/users/notifications' || req.url === '/users/notifications/' || req.url === '/frontend/users/notifications' || req.url === '/frontend/users/notifications/') {
             req.url = '/frontend/users/notifications/index.html'
+          } else if (req.url === '/investments' || req.url === '/investments/' || req.url === '/users/investments' || req.url === '/users/investments/' || req.url === '/frontend/users/investments' || req.url === '/frontend/users/investments/') {
+            req.url = '/frontend/users/investments/index.html'
           }
           next()
         })
@@ -72,6 +74,7 @@ export default defineConfig({
         users_requests: resolve(import.meta.dirname, 'frontend/users/requests/index.html'),
         users_exports: resolve(import.meta.dirname, 'frontend/users/exports/index.html'),
         users_notifications: resolve(import.meta.dirname, 'frontend/users/notifications/index.html'),
+        users_investments: resolve(import.meta.dirname, 'frontend/users/investments/index.html'),
       },
     },
   },

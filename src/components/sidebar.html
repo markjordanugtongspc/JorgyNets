@@ -203,6 +203,25 @@
                </div>
             </li>
 
+            <!-- Personal Investments Link (Static, Hover & Active SVG States) -->
+            <li>
+               <a id="nav-investments" href="/frontend/users/investments/" class="flex items-center px-3 py-2.5 text-slate-300 rounded-lg hover:bg-slate-800/80 hover:text-blue-300 group transition">
+                  <!-- Static Outline Book SVG Icon -->
+                  <svg id="investments-icon-outline" class="shrink-0 w-5 h-5 text-blue-400 group-hover:text-blue-300 group-hover:hidden transition duration-75" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v13H7a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h12M9 3v14m7 0v4"/>
+                  </svg>
+                  <!-- Hover Solid Closed Book SVG Icon -->
+                  <svg id="investments-icon-hover" class="shrink-0 w-5 h-5 text-blue-400 group-hover:text-blue-300 hidden group-hover:block transition duration-75" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                     <path fill-rule="evenodd" d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z" clip-rule="evenodd"/>
+                  </svg>
+                  <!-- Active Solid Open Book SVG Icon (Shown when on Personal Investments page) -->
+                  <svg id="investments-icon-active" class="shrink-0 w-5 h-5 text-blue-400 group-hover:text-blue-300 hidden transition duration-75" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                     <path fill-rule="evenodd" d="M11 4.717c-2.286-.58-4.16-.756-7.045-.71A1.99 1.99 0 0 0 2 6v11c0 1.133.934 2.022 2.044 2.007 2.759-.038 4.5.16 6.956.791V4.717Zm2 15.081c2.456-.631 4.198-.829 6.956-.791A2.013 2.013 0 0 0 22 16.999V6a1.99 1.99 0 0 0-1.955-1.993c-2.885-.046-4.76.13-7.045.71v15.081Z" clip-rule="evenodd"/>
+                  </svg>
+                  <span class="flex-1 ms-3 whitespace-nowrap text-inherit">Personal Investments</span>
+               </a>
+            </li>
+
             <!-- Branch Attendants / Users (Admin: Owners, User: Notifications) -->
             <li>
                <a id="nav-users" href="/frontend/pages/owners/" class="flex items-center px-3 py-2.5 text-slate-300 rounded-lg hover:bg-slate-800/80 hover:text-blue-300 group transition">

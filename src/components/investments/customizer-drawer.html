@@ -1,0 +1,155 @@
+<!-- Flowbite Off-Canvas Drawer: Personal Investments Appearance & Cookie Customizer -->
+<div id="drawer-customizer"
+  class="fixed top-0 right-0 z-50 h-screen p-6 sm:p-7 overflow-y-auto transition-transform translate-x-full bg-white w-full sm:w-[440px] dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl font-poppins"
+  tabindex="-1" aria-labelledby="customizer-title">
+
+  <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-200 dark:border-slate-800">
+    <div>
+      <h2 id="customizer-title" class="text-lg font-bold text-slate-900 dark:text-white font-averta">
+        Appearance Customizer
+      </h2>
+      <p class="text-xs text-slate-400 mt-1">Saved locally in your browser cookies</p>
+    </div>
+    <button id="close-customizer" type="button"
+      class="text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl p-2 inline-flex items-center hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+      <span class="sr-only">Close customizer</span>
+    </button>
+  </div>
+
+  <div class="space-y-6">
+    <!-- 1. Theme Mode (Light Mode Default, Dark Mode Second, Custom Optional) -->
+    <div>
+      <span class="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Base Theme Mode
+      </span>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="cust-mode-light" type="button" data-pi-mode="light"
+          class="px-3 py-2.5 text-xs font-bold rounded-xl border border-blue-500 bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 transition cursor-pointer text-center">
+          Light (Default)
+        </button>
+        <button id="cust-mode-dark" type="button" data-pi-mode="dark"
+          class="px-3 py-2.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer text-center">
+          Dark Mode
+        </button>
+        <button id="cust-mode-custom" type="button" data-pi-mode="custom"
+          class="px-3 py-2.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer text-center">
+          Custom
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Quick Color Presets -->
+    <div>
+      <span class="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Quick Presets (Optional)
+      </span>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-pi-preset="default-light"
+          class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400 transition cursor-pointer">
+          <span class="w-3.5 h-3.5 rounded-full bg-blue-600 shrink-0"></span>
+          <span>JorgyNets Light</span>
+        </button>
+        <button type="button" data-pi-preset="emerald-ledger"
+          class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-400 transition cursor-pointer">
+          <span class="w-3.5 h-3.5 rounded-full bg-emerald-600 shrink-0"></span>
+          <span>Emerald Ledger</span>
+        </button>
+        <button type="button" data-pi-preset="royal-indigo"
+          class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition cursor-pointer">
+          <span class="w-3.5 h-3.5 rounded-full bg-indigo-600 shrink-0"></span>
+          <span>Royal Indigo</span>
+        </button>
+        <button type="button" data-pi-preset="amber-gold"
+          class="flex items-center space-x-2 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-amber-400 transition cursor-pointer">
+          <span class="w-3.5 h-3.5 rounded-full bg-amber-600 shrink-0"></span>
+          <span>Warm Amber</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Granular Surface Color Pickers -->
+    <div class="space-y-3">
+      <span class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Custom Surface Colors
+      </span>
+
+      <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div>
+          <p class="text-xs font-bold text-slate-800 dark:text-slate-100">KPI & Summary Cards</p>
+          <p class="text-[10px] text-slate-400">Custom fill color for summary cards</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <input id="cust-card-bg" type="color" value="#059669" class="w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer" />
+          <button type="button" data-pi-clear="cardBg" class="text-[10px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer">Clear</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div>
+          <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Table Toolbar & Header</p>
+          <p class="text-[10px] text-slate-400">Header bar & table head accent</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <input id="cust-thead-bg" type="color" value="#2563eb" class="w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer" />
+          <button type="button" data-pi-clear="tableHeadBg" class="text-[10px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer">Clear</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div>
+          <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Table Body Surface</p>
+          <p class="text-[10px] text-slate-400">Custom background for table rows</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <input id="cust-tbody-bg" type="color" value="#f8fafc" class="w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer" />
+          <button type="button" data-pi-clear="tableBodyBg" class="text-[10px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer">Clear</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div>
+          <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Primary Buttons</p>
+          <p class="text-[10px] text-slate-400">Action buttons & active tab accents</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <input id="cust-button-bg" type="color" value="#2563eb" class="w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer" />
+          <button type="button" data-pi-clear="buttonBg" class="text-[10px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Typography / Font Selector -->
+    <div>
+      <label for="cust-font-select" class="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Text Font Style
+      </label>
+      <select id="cust-font-select"
+        class="w-full px-3.5 py-2.5 text-base sm:text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 cursor-pointer">
+        <option value="poppins">Poppins (Default)</option>
+        <option value="averta">Averta Display</option>
+        <option value="money">Space Grotesk (Tabular)</option>
+        <option value="system">System UI Sans</option>
+      </select>
+    </div>
+
+    <!-- Cookie Persistence Notice -->
+    <div class="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+      Preferences are saved only as browser cookies on this device/PC/phone so your custom theme never affects other users.
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="pt-4 flex items-center space-x-3 border-t border-slate-200 dark:border-slate-800">
+      <button id="cust-reset-btn" type="button"
+        class="w-1/2 py-2.5 px-4 text-xs font-bold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-800 border border-rose-300 dark:border-rose-800/80 hover:bg-rose-600 hover:text-white rounded-xl transition cursor-pointer">
+        Reset Default
+      </button>
+      <button id="cust-done-btn" type="button"
+        class="w-1/2 py-2.5 px-4 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-600/25 transition cursor-pointer">
+        Done
+      </button>
+    </div>
+  </div>
+</div>

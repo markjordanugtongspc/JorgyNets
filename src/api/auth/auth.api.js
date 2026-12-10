@@ -143,6 +143,11 @@ export class AuthApiController {
     const isAdmin = user.isAdmin
     const isOwner = user.isOwner
 
+    // Personal Investments is accessible to both Admin and Owner roles
+    if (currentPath.includes('/frontend/users/investments')) {
+      return { allowed: true }
+    }
+
     // If an owner tries to access admin-only /frontend/pages/, route to user portal
     if (isOwner && currentPath.includes('/frontend/pages')) {
       const targetUserPath = currentPath.replace('/frontend/pages/', '/frontend/users/')

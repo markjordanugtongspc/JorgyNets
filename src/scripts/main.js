@@ -130,6 +130,10 @@ export async function initializeApp(pageModule) {
   const exportsLink = document.getElementById('nav-exports')
 
   const ownersLink = document.getElementById('nav-users')
+  const investmentsLink = document.getElementById('nav-investments')
+  const investmentsOutline = document.getElementById('investments-icon-outline')
+  const investmentsHover = document.getElementById('investments-icon-hover')
+  const investmentsActive = document.getElementById('investments-icon-active')
   const usersOutline = document.getElementById('users-icon-outline')
   const usersSolid = document.getElementById('users-icon-solid')
   const notifOutline = document.getElementById('notif-icon-outline')
@@ -229,6 +233,17 @@ export async function initializeApp(pageModule) {
     const requestsLink = document.getElementById('nav-custom-requests')
     if (requestsLink) {
       requestsLink.className = 'relative w-full flex items-center justify-between px-2.5 py-1 text-amber-200 bg-amber-600/20 border-b border-amber-400/60 rounded-b-md font-semibold shadow-xs group text-xs transition leading-tight after:content-[""] after:absolute after:left-0 after:bottom-0 after:w-[1px] after:h-2 after:bg-amber-400/60 before:content-[""] before:absolute before:right-0 before:bottom-0 before:w-[1px] before:h-2 before:bg-amber-400/60'
+    }
+  } else if (path.includes('investments')) {
+    if (dashLink) {
+      dashLink.className = 'flex items-center px-3 py-2.5 text-slate-400 hover:text-blue-300 hover:bg-slate-800/80 rounded-lg group transition'
+    }
+    if (investmentsLink) {
+      investmentsLink.className = 'flex items-center px-3 py-2.5 text-blue-400 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 font-semibold shadow-md shadow-blue-600/10 border border-blue-500/40 group transition'
+      investmentsOutline?.classList.add('!hidden')
+      investmentsHover?.classList.add('!hidden')
+      investmentsActive?.classList.remove('hidden')
+      investmentsActive?.classList.add('block')
     }
   } else if (path.includes('exports')) {
     if (dashLink) {

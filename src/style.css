@@ -238,3 +238,51 @@ body {
     page-break-inside: avoid;
   }
 }
+
+/* ============================================================================
+ * Personal Investments Scoped Theme Customizer & iPhone Responsive Utilities
+ * ============================================================================ */
+.pi-custom-scope {
+  font-family: var(--pi-font-family, var(--font-poppins));
+}
+
+.pi-custom-scope.has-custom-cards .pi-kpi-card {
+  background-color: var(--pi-card-bg) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.pi-custom-scope.has-custom-thead .pi-table-toolbar,
+.pi-custom-scope.has-custom-thead .pi-table-head,
+.pi-custom-scope.has-custom-thead .pi-table-footer {
+  background-color: var(--pi-thead-bg) !important;
+  color: #ffffff !important;
+}
+
+.pi-custom-scope.has-custom-thead .pi-table-head th {
+  color: #ffffff !important;
+  background-color: transparent !important;
+}
+
+.pi-custom-scope.has-custom-tbody .pi-table-body-surface,
+.pi-custom-scope.has-custom-tbody .pi-table-body-surface tbody tr {
+  background-color: var(--pi-tbody-bg) !important;
+}
+
+.pi-custom-scope.has-custom-btn .pi-primary-btn {
+  background-color: var(--pi-btn-bg) !important;
+  border-color: var(--pi-btn-bg) !important;
+  color: #ffffff !important;
+}
+
+/* Prevent iPhone Safari auto-zoom when focusing inputs < 16px inside drawers */
+@media (max-width: 640px) {
+  .pi-no-zoom input,
+  .pi-no-zoom select,
+  .pi-no-zoom textarea {
+    font-size: 16px !important;
+  }
+}
+
+.pb-safe-mobile {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}

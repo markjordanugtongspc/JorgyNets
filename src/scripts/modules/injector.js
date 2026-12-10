@@ -3,16 +3,19 @@ import sidebarHtml from '../../components/sidebar.html?raw'
 import settingsHtml from '../../components/settings.html?raw'
 import exportsHtml from '../../components/exports.html?raw'
 import navigationHtml from '../../components/navigation.html?raw'
+import customizerDrawerHtml from '../../components/investments/customizer-drawer.html?raw'
 
 const STATIC_COMPONENTS = {
   '/src/components/sidebar.html': sidebarHtml,
   '/src/components/settings.html': settingsHtml,
   '/src/components/exports.html': exportsHtml,
   '/src/components/navigation.html': navigationHtml,
+  '/src/components/investments/customizer-drawer.html': customizerDrawerHtml,
   'sidebar': sidebarHtml,
   'settings': settingsHtml,
   'exports': exportsHtml,
-  'navigation': navigationHtml
+  'navigation': navigationHtml,
+  'customizer-drawer': customizerDrawerHtml
 }
 
 export async function injectComponent(selector, componentPath) {

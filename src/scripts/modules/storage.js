@@ -212,6 +212,38 @@ export class LocalStorageController extends BaseStorageController {
   }
 }
 
+export class TemporaryDraftStorageController extends LocalStorageController {
+  constructor(defaultTtlMs = 90000) {
+    super()
+    this.namespace = 'jn_tmp_'
+    this.defaultTtlMs = defaultTtlMs
+  }
+
+  setDraft(key, data, ttlMs = this.defaultTtlMs) {
+    const payload = {
+      data,
+      expiresAt: Date.now() + ttlMs
+    }
+    return this.set(key, payload)
+  }
+
+  getDraft(key) {
+    const record = this.get(key, null)
+    if (!record || typeof record !== 'object' || !record.expiresAt) {
+      return null
+    }
+    if (Date.now() > record.expiresAt) {
+      this.remove(key)
+      return null
+    }
+    return record.data ?? null
+  }
+
+  clearDraft(key) {
+    return this.remove(key)
+  }
+}
+
 export class CookieStorageController extends BaseStorageController {
   constructor() {
     super('jn_ck_')
@@ -279,6 +311,72 @@ export class CookieStorageController extends BaseStorageController {
   }
 }
 
+export class InvestmentPreferencesCookieController extends CookieStorageController {
+  constructor() {
+    super()
+    this.namespace = 'jn_pi_'
+    this.prefsKey = 'prefs'
+  }
+
+  getDefaultPrefs() {
+    return {
+      mode: 'light', // 'light' (default) | 'dark' | 'custom'
+      preset: 'default-light',
+      cardBg: '',
+      tableHeadBg: '',
+      tableBodyBg: '',
+      buttonBg: '',
+      fontFamily: 'poppins'
+    }
+  }
+
+  set(key, value, days = 365) {
+    try {
+      const d = new Date()
+      d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000)
+      const expires = `expires=${d.toUTCString()}`
+      const val = encodeURIComponent(typeof value === 'object' ? JSON.stringify(value) : String(value))
+      const secureFlag = typeof window !== 'undefined' && window.location.protocol === 'https:' ? ';Secure' : ''
+      document.cookie = `${this.prefixKey(key)}=${val};${expires};path=/;SameSite=Lax${secureFlag}`
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  remove(key) {
+    try {
+      const secureFlag = typeof window !== 'undefined' && window.location.protocol === 'https:' ? ';Secure' : ''
+      document.cookie = `${this.prefixKey(key)}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;SameSite=Lax${secureFlag}`
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  getPrefs() {
+    const defaults = this.getDefaultPrefs()
+    const saved = this.get(this.prefsKey, null)
+    if (!saved || typeof saved !== 'object') {
+      return defaults
+    }
+    return { ...defaults, ...saved }
+  }
+
+  savePrefs(partial = {}) {
+    const merged = { ...this.getPrefs(), ...partial }
+    this.set(this.prefsKey, merged, 365)
+    return merged
+  }
+
+  resetPrefs() {
+    this.remove(this.prefsKey)
+    const defaults = this.getDefaultPrefs()
+    this.set(this.prefsKey, defaults, 365)
+    return defaults
+  }
+}
+
 export class CacheStorageController extends BaseStorageController {
   constructor(defaultTtlMs = 60000) {
     super('jn_mem_')
@@ -316,7 +414,9 @@ export class DatabaseStorageCoordinator {
   constructor() {
     this.session = new SessionStorageController()
     this.local = new LocalStorageController()
+    this.tempDraft = new TemporaryDraftStorageController(90000)
     this.cookie = new CookieStorageController()
+    this.investmentPrefs = new InvestmentPreferencesCookieController()
     this.cache = new CacheStorageController()
   }
 
